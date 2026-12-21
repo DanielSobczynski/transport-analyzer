@@ -1,0 +1,8 @@
+[routing]
+walking_speed_kmh = 4.8
+max_access_m = 1200
+max_egress_m = 1200
+max_transfer_walk_m = 500
+min_transfer_s = 120
+max_journey_min = 120
+thresholds_min = [15, 30, 45, 60]

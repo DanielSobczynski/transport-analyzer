@@ -1,0 +1,11 @@
+[area]
+city = "Kraków"
+timezone = "Europe/Warsaw"
+analysis_crs = "EPSG:2180"
+web_crs = "EPSG:4326"
+grid_resolution_m = 125
+# Expected local inputs, relative to the project root. Supply these before Sprint 2.
+city_boundary = "data/raw/georoute/krakow_boundary.gpkg"
+analysis_boundary = "data/raw/georoute/analysis_boundary.gpkg"
+population = "data/raw/georoute/population_125m.parquet"
+poi = "data/raw/georoute/poi.parquet"

@@ -1,0 +1,17 @@
+.venv/
+.env
+.env.*
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+data/
+web/data/
+*.duckdb*
+*.zip
+*.parquet
+.ipynb_checkpoints/
+.vscode/

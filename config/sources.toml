@@ -1,0 +1,10 @@
+[ztp]
+publisher = "Zarząd Transportu Publicznego w Krakowie"
+source = "https://gtfs.ztp.krakow.pl/"
+license = "CC BY 4.0"
+timezone = "Europe/Warsaw"
+
+[ztp.feeds]
+A = "GTFS_KRK_A.zip"
+M = "GTFS_KRK_M.zip"
+T = "GTFS_KRK_T.zip"
