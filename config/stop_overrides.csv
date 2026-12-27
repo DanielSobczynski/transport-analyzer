@@ -1,0 +1,11 @@
+stop_code,status,preferred_feed,corrected_lon,corrected_lat,group_hash,source_url,verification_date,notes
+514-02,pending,,,,,,,Offset above 25 m in December 2026
+126-01,pending,,,,,,,Offset above 25 m in December 2026
+592-01,pending,,,,,,,Offset above 25 m in December 2026
+724-01,pending,,,,,,,"Possible relocation after roadworks, unverified"
+388-04,pending,,,,,,,Offset above 25 m in December 2026
+107-04,pending,,,,,,,Offset above 25 m in December 2026
+839-01,pending,,,,,,,Offset above 25 m in December 2026
+833-02,pending,,,,,,,Offset above 25 m in December 2026
+293-04,pending,,,,,,,Offset above 25 m in December 2026
+130-01,pending,,,,,,,Offset above 25 m in December 2026
