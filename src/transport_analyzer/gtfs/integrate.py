@@ -26,7 +26,8 @@ FIELDS = [
     "source_url",
     "verification_date",
     "notes",
-]
+]$transfers = "data\processed\transfers\20261228T233323748868Z"
+
 
 
 def fingerprint(group):
