@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Transport Analyzer · Export preview</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f4;color:#142f3e;font:16px system-ui}
+main{max-width:1180px;margin:auto;padding:3vw}header,section,nav,footer{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+header,footer{justify-content:space-between}h1{font-size:clamp(23px,3vw,34px);letter-spacing:-.04em;margin:8px 0}
+small,footer{color:#486478;font-size:13px}small{font-weight:bold;letter-spacing:.13em}
+nav{margin:20px 0}label{display:grid;gap:6px;font-size:13px;font-weight:600;max-width:100%}
+select{max-width:100%;padding:10px;border:1px solid #becdd1;border-radius:6px;background:white;color:inherit;font:15px system-ui}
+section{padding:15px 20px;background:#133647;color:white;gap:4vw;border-radius:12px 12px 0 0}
+b{font-size:24px;margin-right:8px}canvas{width:100%;height:auto;display:block;background:white}
+footer{padding:14px 0}#status{font-size:14px;color:#09675b}i{display:inline-block;width:12px;height:12px;margin:0 6px 0 12px}
+</style>
+<main><header><div><small>KRAKÓW · EXPORT PREVIEW</small><h1>Transport Analyzer</h1></div><div role="status" id="status">Reading catalogue…</div></header>
+<nav><label>Departure · origin<select id="scenario"></select></label>
+<label>Mode<select id="mode"><option value="combined">Walk + public transport</option><option value="walk_only">Walking</option><option value="via_transit">Ride required</option></select></label>
+<label>Time budget<select id="budget"></select></label>
+<label><span>Show POIs</span><input id="show" type="checkbox"></label></nav>
+<section><span><b id="population">–</b> residents</span><span><b id="count">–</b> POIs</span><span><b id="share">–</b> of study population</span></section>
+<canvas width="1800" height="980" aria-label="Travel time bands on population cells"></canvas>
+<footer><span id="legend"></span><span id="credit"></span></footer></main>
+<script type="module" src="./preview.mjs"></script></html>
