@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -45,24 +46,33 @@ def origin_point(demand, stops, near):
     return int(selected), round(float(distance.min()), 2)
 
 
-def transit_times(origin, access, egress, rows, paths, start, end, minimum, policy):
+def access_labels(origin, access, start, end):
     ptr, idx, cost = access
     first = slice(ptr[origin], ptr[origin + 1])
-    initial = {
+    return {
         int(k): start + int(t)
         for k, t in zip(idx[first], cost[first], strict=True)
         if start + int(t) <= end
     }
-    alight, trips = trip_scan(
-        rows, initial, minimum, end, policy, footpaths=paths, alighting_only=True
-    )
+
+
+def egress_times(n, egress, alight, start, end):
     # Egress must start at a legal vehicle exit, never at an initial walking label.
-    times = np.full(len(ptr) - 1, np.inf)
+    times = np.full(n, np.inf)
     ptr, idx, cost = egress
     for stop, arrival in alight.items():
         edges = slice(ptr[stop], ptr[stop + 1])
         np.minimum.at(times, idx[edges], arrival - start + cost[edges].astype(np.int64))
     times[times > end - start] = np.inf
+    return times
+
+
+def transit_times(origin, access, egress, rows, paths, start, end, minimum, policy):
+    initial = access_labels(origin, access, start, end)
+    alight, trips = trip_scan(
+        rows, initial, minimum, end, policy, footpaths=paths, alighting_only=True
+    )
+    times = egress_times(len(access[0]) - 1, egress, alight, start, end)
     return times, initial, alight, len(trips)
 
 
@@ -99,29 +109,22 @@ def summarize(frames, values, minutes):
     return result
 
 
-def build(
-    root,
-    window,
-    access,
-    out,
-    routing,
-    near=None,
-    point=None,
-    policy="driver",
-    *,
-    departure=None,
-    horizon=None,
-):
-    tic = perf_counter()
+@dataclass
+class RoutingData:
+    names: dict
+    meta: dict
+    rows: list
+    manifest: dict
+    paths: dict
+    frames: dict
+    points: gpd.GeoDataFrame
+    access: tuple
+    egress: tuple
+    graph: object
+
+
+def load_data(root, window, access, routing):
     snapshot, version, names, meta, rows, _ = load_window(window)
-    start = meta["start_s"] if departure is None else departure
-    end = min(meta["end_s"], start + 60 * routing.max_journey_min)
-    if not meta["start_s"] <= start < meta["end_s"]:
-        raise ValueError("Departure outside the GTFS window")
-    if horizon is not None:
-        if horizon <= 0 or start + 60 * horizon > end:
-            raise ValueError("Incomplete comparison horizon")
-        end = start + 60 * horizon
     am = read(access)
     transfer = root / "transfers" / am["transfer_build"]
     tm = read(transfer)
@@ -156,6 +159,40 @@ def build(
     n = len(points)
     if n != am["points"] or not np.array_equal(points.index, np.arange(n)):
         raise ValueError("Invalid point mapping")
+    a = load_links(access / "access.npz", n, 1, len(names) + 1, am["access"]["links"])
+    e = load_links(access / "egress.npz", len(names) + 1, 0, n, am["egress"]["links"])
+    graph = load_npz(top / "walk_seconds.npz")
+    if graph.shape != (topo["nodes"], topo["nodes"]) or graph.nnz != topo["unique_arcs"]:
+        raise ValueError("Invalid walking graph")
+    return RoutingData(names, meta, rows, am, paths, frames, points, a, e, graph)
+
+
+def build(
+    root,
+    window,
+    access,
+    out,
+    routing,
+    near=None,
+    point=None,
+    policy="driver",
+    *,
+    departure=None,
+    horizon=None,
+):
+    tic = perf_counter()
+    data = load_data(root, window, access, routing)
+    meta, am, names = data.meta, data.manifest, data.names
+    frames, points = data.frames, data.points
+    transfer = root / "transfers" / am["transfer_build"]
+    start = meta["start_s"] if departure is None else departure
+    end = min(meta["end_s"], start + 60 * routing.max_journey_min)
+    if not meta["start_s"] <= start < meta["end_s"]:
+        raise ValueError("Departure outside the GTFS window")
+    if horizon is not None:
+        if horizon <= 0 or start + 60 * horizon > end:
+            raise ValueError("Incomplete comparison horizon")
+        end = start + 60 * horizon
     offset = None
     if near is not None:
         point, offset = origin_point(
@@ -163,15 +200,18 @@ def build(
         )
     if point not in points.index:
         raise ValueError("Unknown point_idx")
-    a = load_links(access / "access.npz", n, 1, len(names) + 1, am["access"]["links"])
-    e = load_links(access / "egress.npz", len(names) + 1, 0, n, am["egress"]["links"])
     transit, initial, alight, trips = transit_times(
-        point, a, e, rows, paths, start, end, routing.min_transfer_s, policy
+        point,
+        data.access,
+        data.egress,
+        data.rows,
+        data.paths,
+        start,
+        end,
+        routing.min_transfer_s,
+        policy,
     )
-    graph = load_npz(top / "walk_seconds.npz")
-    if graph.shape != (topo["nodes"], topo["nodes"]) or graph.nnz != topo["unique_arcs"]:
-        raise ValueError("Invalid walking graph")
-    walk = walking_times(points, point, graph, end - start)
+    walk = walking_times(points, point, data.graph, end - start)
     best = np.minimum(walk, transit)
     mode = np.select(
         [~np.isfinite(best), walk <= transit], ["unreached", "walk"], default="transit"
