@@ -28,6 +28,7 @@ def trip_scan(
     *,
     footpaths=None,
     alighting_only=False,
+    trace=None,
 ):
     """Read chronological legs with ties ordered by stop sequence within a trip."""
     if minimum < 0:
@@ -39,6 +40,11 @@ def trip_scan(
     # Only an actual alighting may trigger a transfer walk.
     alighted = {}
     onboard = set()
+    if trace is not None:
+        trace.clear()
+        # Immutable prefixes keep old journeys valid when a label improves later.
+        access_path = {s: (None, t) for s, t in ready.items()}
+        boarded = {}
     last = {}
     previous = -inf
     for dep, group in groupby(rows, key=lambda r: r[0]):
@@ -50,6 +56,7 @@ def trip_scan(
         batch = list(group)
         waiting = defaultdict(list)
         following = {}
+        through = {}
         tail = {}
         queue = deque()
         for index, (_, end, u, v, trip, pick, drop) in enumerate(batch):
@@ -62,6 +69,8 @@ def trip_scan(
                 following[tail[trip]] = index
             elif trip in onboard:
                 queue.append(index)
+                if trace is not None:
+                    through[index] = boarded[trip]
             tail[trip] = index
             if pick in allowed:
                 if ready.get(u, inf) <= dep:
@@ -76,12 +85,22 @@ def trip_scan(
             if i in processed:
                 continue
             processed.add(i)
-            _, end, _, v, trip, _, drop = batch[i]
+            _, end, u, v, trip, _, drop = batch[i]
+            if trace is not None:
+                boarding = through[i] if i in through else (access_path[u], u, dep, trip)
+                if i in following:
+                    through[following[i]] = boarding
+                else:
+                    boarded[trip] = boarding
             onboard.add(trip)
             if i in following:
                 queue.append(following[i])
             if drop not in allowed or end > deadline or end >= alighted.get(v, inf):
                 continue
+            if trace is not None:
+                trace[v] = (boarding, v, end)
+                if end + minimum < ready.get(v, inf):
+                    access_path[v] = (trace[v], end)
             alighted[v] = end
             arrival[v] = min(arrival.get(v, inf), end)
             ready[v] = min(ready.get(v, inf), end + minimum)
@@ -92,6 +111,8 @@ def trip_scan(
                     # Walking changes readiness only. Never chain two transfer arcs.
                     at = end + max(minimum, walk_s)
                     if at < ready.get(target, inf) and at <= deadline:
+                        if trace is not None:
+                            access_path[target] = (trace[v], end + walk_s)
                         ready[target] = at
                         if at <= dep:
                             queue.extend(waiting.pop(target, []))
