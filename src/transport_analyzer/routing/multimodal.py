@@ -99,11 +99,29 @@ def summarize(frames, values, minutes):
     return result
 
 
-def build(root, window, access, out, routing, near=None, point=None, policy="driver"):
+def build(
+    root,
+    window,
+    access,
+    out,
+    routing,
+    near=None,
+    point=None,
+    policy="driver",
+    *,
+    departure=None,
+    horizon=None,
+):
     tic = perf_counter()
     snapshot, version, names, meta, rows, _ = load_window(window)
-    start = meta["start_s"]
+    start = meta["start_s"] if departure is None else departure
     end = min(meta["end_s"], start + 60 * routing.max_journey_min)
+    if not meta["start_s"] <= start < meta["end_s"]:
+        raise ValueError("Departure outside the GTFS window")
+    if horizon is not None:
+        if horizon <= 0 or start + 60 * horizon > end:
+            raise ValueError("Incomplete comparison horizon")
+        end = start + 60 * horizon
     am = read(access)
     transfer = root / "transfers" / am["transfer_build"]
     tm = read(transfer)
