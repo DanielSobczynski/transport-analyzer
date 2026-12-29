@@ -1,0 +1,12 @@
+# Exact category matches after trimming, case folding and replacing spaces/hyphens.
+# Only reviewed service groups contribute to service diversity.
+[groups]
+transport = ["bus_stop", "tram_stop", "tram_station", "bus_station", "train_station", "railway_station", "public_transport", "platform", "stop_position", "station", "halt"]
+health = ["pharmacy", "hospital", "clinic", "doctors", "doctor", "dentist", "healthcare"]
+education = ["school", "kindergarten", "university", "college", "childcare", "nursery"]
+groceries = ["supermarket", "convenience", "grocery", "grocery_store", "bakery", "greengrocer", "marketplace"]
+public_services = ["post_office", "townhall", "police", "fire_station", "library", "community_centre"]
+culture = ["theatre", "cinema", "museum", "arts_centre", "gallery"]
+recreation = ["park", "playground", "sports_centre", "fitness_centre", "swimming_pool"]
+finance = ["bank", "atm"]
+food = ["restaurant", "cafe", "fast_food"]
