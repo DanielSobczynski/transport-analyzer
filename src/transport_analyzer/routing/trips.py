@@ -19,7 +19,16 @@ FIELDS = ("dep_s", "arr_s", "from_stop", "to_stop", "instance_index", "pickup", 
 POLICIES = {"regular": {0}, "driver": {0, 3}}
 
 
-def trip_scan(rows, initial, minimum=120, deadline=inf, policy="driver", *, footpaths=None):
+def trip_scan(
+    rows,
+    initial,
+    minimum=120,
+    deadline=inf,
+    policy="driver",
+    *,
+    footpaths=None,
+    alighting_only=False,
+):
     """Read chronological legs with ties ordered by stop sequence within a trip."""
     if minimum < 0:
         raise ValueError("Negative transfer minimum")
@@ -86,17 +95,17 @@ def trip_scan(rows, initial, minimum=120, deadline=inf, policy="driver", *, foot
                         ready[target] = at
                         if at <= dep:
                             queue.extend(waiting.pop(target, []))
-    return arrival, onboard
+    return (alighted if alighting_only else arrival), onboard
 
 
-def load_window(window, origin):
+def load_window(window, origin=None):
     snapshot = window.parents[2].name
     build = window.parent.name
     path = Path("data/processed") / snapshot / build / "physical_stops.parquet"
     stops = pq.read_table(path, columns=["physical_key", "stop_name", "stop_code"]).to_pylist()
     names = {r["physical_key"]: r for r in stops}
     keys = [key for key, r in names.items() if r["stop_code"] == origin]
-    if len(keys) != 1:
+    if origin is not None and len(keys) != 1:
         raise ValueError("Choose a stop code with a single physical key")
     meta = json.loads((window / "summary.json").read_text(encoding="utf-8"))
     data = np.load(window / "window.npy", allow_pickle=False)
@@ -114,7 +123,7 @@ def load_window(window, origin):
     ):
         raise ValueError("Invalid trip indices")
     rows = data.tolist()
-    initial = {keys[0]: start}
+    initial = {keys[0]: start} if origin is not None else {}
     return snapshot, build, names, meta, rows, initial
 
 
