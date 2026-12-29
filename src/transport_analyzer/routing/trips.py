@@ -19,13 +19,16 @@ FIELDS = ("dep_s", "arr_s", "from_stop", "to_stop", "instance_index", "pickup", 
 POLICIES = {"regular": {0}, "driver": {0, 3}}
 
 
-def trip_scan(rows, initial, minimum=120, deadline=inf, policy="driver"):
+def trip_scan(rows, initial, minimum=120, deadline=inf, policy="driver", *, footpaths=None):
     """Read chronological legs with ties ordered by stop sequence within a trip."""
     if minimum < 0:
         raise ValueError("Negative transfer minimum")
     allowed = POLICIES[policy]
     arrival = {s: t for s, t in initial.items() if t <= deadline}
     ready = arrival.copy()
+    # An initial walk may already reach a stop earlier than the first vehicle.
+    # Only an actual alighting may trigger a transfer walk.
+    alighted = {}
     onboard = set()
     last = {}
     previous = -inf
@@ -68,16 +71,25 @@ def trip_scan(rows, initial, minimum=120, deadline=inf, policy="driver"):
             onboard.add(trip)
             if i in following:
                 queue.append(following[i])
-            if drop not in allowed or end > deadline or end >= arrival.get(v, inf):
+            if drop not in allowed or end > deadline or end >= alighted.get(v, inf):
                 continue
-            arrival[v] = end
+            alighted[v] = end
+            arrival[v] = min(arrival.get(v, inf), end)
             ready[v] = min(ready.get(v, inf), end + minimum)
             if ready[v] <= dep:
                 queue.extend(waiting.pop(v, []))
+            if footpaths is not None:
+                for target, walk_s in footpaths.get(v, ()):
+                    # Walking changes readiness only. Never chain two transfer arcs.
+                    at = end + max(minimum, walk_s)
+                    if at < ready.get(target, inf) and at <= deadline:
+                        ready[target] = at
+                        if at <= dep:
+                            queue.extend(waiting.pop(target, []))
     return arrival, onboard
 
 
-def run(window, origin, minimum, policy):
+def load_window(window, origin):
     snapshot = window.parents[2].name
     build = window.parent.name
     path = Path("data/processed") / snapshot / build / "physical_stops.parquet"
@@ -103,6 +115,12 @@ def run(window, origin, minimum, policy):
         raise ValueError("Invalid trip indices")
     rows = data.tolist()
     initial = {keys[0]: start}
+    return snapshot, build, names, meta, rows, initial
+
+
+def run(window, origin, minimum, policy):
+    snapshot, build, names, meta, rows, initial = load_window(window, origin)
+    start, end = meta["start_s"], meta["end_s"]
     relaxed = scan((r[:4] for r in rows), initial, deadline=end)
     zero, _ = trip_scan(rows, initial, 0, end, policy)
     tic = perf_counter()
@@ -119,7 +137,7 @@ def run(window, origin, minimum, policy):
         "date": meta["service_date"],
         "start": clock(start),
         "deadline": clock(end),
-        "origin": names[keys[0]],
+        "origin": names[next(iter(initial))],
         "policy": policy,
         "minimum_s": minimum,
         "legs": len(rows),
