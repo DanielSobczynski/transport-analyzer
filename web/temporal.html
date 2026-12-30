@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Transport Analyzer · Departure profiles</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f4;color:#133647;font:16px system-ui}
+main{max-width:1180px;margin:auto;padding:4vw 3vw}small{font-weight:750;color:#137568;letter-spacing:.13em}
+h1{font-size:clamp(26px,4vw,44px);letter-spacing:-.05em;margin:8px 0}
+p,footer{font-size:14px;color:#476275}nav{display:flex;gap:14px;flex-wrap:wrap;margin:27px 0}
+label{display:grid;gap:6px;font-size:13px;font-weight:650}select{font:16px system-ui;color:inherit;background:white;padding:10px;border:1px solid #c1d3d5;border-radius:6px}
+section{overflow:auto;border-radius:12px;background:white}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:14px;min-width:126px;border:2px solid #fff}
+thead th{background:#133647;color:white}tbody th{text-transform:capitalize}span{display:block;font-size:13px;font-weight:450;margin-top:5px}
+a{display:block;color:#123440;text-decoration:none;font-weight:700;font-size:19px}
+td:hover{outline:2px solid #133647;outline-offset:-3px}footer{margin-top:24px}
+</style>
+<main><small>KRAKÓW · TRANSPORT ANALYZER</small><h1>Departure profiles</h1>
+<p>Scheduled accessibility by departure time. Select a value to open the corresponding map.</p>
+<nav><label>Origin<select id="origin"></select></label><label>Time budget<select id="minutes"></select></label>
+<label>Destination measure<select id="metric"><option value="residents">Residents · study area</option><option value="city_residents">Residents · Kraków</option><option value="poi">POIs · study area</option><option value="city_poi">POIs · Kraków</option></select></label></nav>
+<section><table id="matrix"></table></section>
+<p id="note">Reading departure profiles…</p><footer id="sources"></footer></main>
+<script type="module">
+const el=id=>document.getElementById(id);
+function add(row,tag,value){
+ const n=document.createElement(tag); n.textContent=value; row.append(n); return n;
+}
+try{
+ const c=await (await fetch('./data/manifest.json')).json();
+ if(!c.baseline) throw Error('Open the temporal batch web folder.');
+ const all=c.scenarios;
+ for(const [idx,name] of new Map(all.map(s=>[s.origin_idx,s.name])))el('origin').add(new Option(name,idx));
+ for(const m of c.thresholds_min)el('minutes').add(new Option(m+' min',m));
+ el('minutes').value='60';
+ const days=new Map(all.map(s=>[s.day,s.date])), starts=[...new Set(all.map(s=>s.start))];
+ function draw(){
+  const m=+el('minutes').value,field=el('metric').value;
+  const local=all.filter(s=>s.origin_idx===+el('origin').value);
+  const item=(d,t)=>local.find(s=>s.day===d&&s.start===t);
+  const value=s=>s.metrics.find(r=>r.minutes===m&&r.mode==='combined')[field];
+  const max=Math.max(1,...local.map(value));
+  const table=el('matrix');table.replaceChildren();
+  const head=table.createTHead().insertRow();add(head,'th','Service day');
+  for(const t of starts)add(head,'th',t.slice(0,5));
+  const body=table.createTBody();
+  for(const [day,date] of days){
+   const row=body.insertRow();add(add(row,'th',day),'span',date);
+   for(const time of starts){
+    const s=item(day,time), n=value(s), base=value(item(c.baseline,time));
+    const td=row.insertCell();td.style.backgroundColor='rgba(20,178,150,'+(.03+.48*n/max)+')';
+    const a=add(td,'a',n.toLocaleString('en-GB'));
+    a.href='./preview.html?'+new URLSearchParams({id:s.id,minutes:m});
+    add(a,'span',day===c.baseline?'Baseline':base?((n/base-1)*100).toLocaleString('en-GB',{signDisplay:'exceptZero',maximumFractionDigits:1})+'%':'No baseline ratio');
+   }
+  }
+  el('note').textContent='Walk + public transport · '+c.timezone+' · Change vs '+c.baseline+' at the same time. Darker cells indicate more reachable destinations. POIs include transport stops.';
+ }
+ document.querySelectorAll('select').forEach(n=>n.onchange=draw);
+ el('sources').textContent='ZTP Kraków · '+c.attribution;draw();
+}catch(e){el('note').textContent=e.message}
+</script></html>

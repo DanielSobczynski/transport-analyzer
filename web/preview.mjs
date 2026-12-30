@@ -17,13 +17,17 @@ async function start() {
     layers[name]=JSON.parse(new TextDecoder().decode(await fetchAsset(asset)));
   }));
   const select=el('scenario');
-  c.scenarios.forEach((s,i)=>select.add(new Option([String(i+1).padStart(2,'0'),s.date,s.start,'#'+s.origin_idx].join(' · '),i)));
+  c.scenarios.forEach((s,i)=>select.add(new Option([String(i+1).padStart(2,'0'),s.date,s.start,s.name || '#'+s.origin_idx].join(' · '),i)));
   c.thresholds_min.forEach((m,i)=>{
     el('budget').add(new Option(m+' min',m));
     const chip=document.createElement('i'); chip.style.background=colors[i];
     el('legend').append(chip, (i?c.thresholds_min[i-1]:0)+'–'+m+' min');
   });
   el('budget').value='60';
+  const params=new URLSearchParams(location.search);
+  const pos=c.scenarios.findIndex(s=>s.id===params.get('id'));
+  if(pos>=0)select.value=String(pos);
+  if(c.thresholds_min.includes(Number(params.get('minutes'))))el('budget').value=params.get('minutes');
   el('credit').textContent='ZTP Kraków · '+c.attribution;
   const rings=g=>g.type==='Polygon'?g.coordinates:g.coordinates.flat();
   let xmin=Infinity,xmax=-Infinity,ymin=Infinity,ymax=-Infinity;
