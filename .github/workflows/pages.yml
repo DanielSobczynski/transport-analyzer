@@ -1,6 +1,11 @@
 name: Deploy Transport Analyzer
 on:
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Create the public v0.1.0 release after deploying this commit"
+        type: boolean
+        default: false
 permissions:
   contents: read
   pages: write
@@ -22,6 +27,11 @@ jobs:
           test -s pages/index.html
           test -s pages/data/profiles.json
           test -z "$(find pages -type l -print -quit)"
+          cmp web/app/index.html pages/index.html
+          cmp web/app/app.mjs pages/app.mjs
+          cmp web/app/app.css pages/app.css
+          cmp web/data-reader.mjs pages/data-reader.mjs
+          node -e "if (require('./pages/data/manifest.json').scenarios.length !== 60) throw Error('Expected 60 maps')"
           node --check pages/app.mjs
           node web/verify.mjs pages/data
       - uses: actions/upload-pages-artifact@v3
@@ -29,3 +39,28 @@ jobs:
           path: pages
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  release:
+    needs: deploy
+    if: github.ref == 'refs/heads/main' && inputs.publish_release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Publish the deployed commit as v0.1.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          grep -Fxq 'version = "0.1.0"' pyproject.toml
+          grep -Fq 'v0.1.0<' pages/index.html
+          if grep -Fq 'v0.1.0-' pages/index.html; then exit 1; fi
+          git ls-remote --tags --refs origin refs/tags/v0.1.0 > "$RUNNER_TEMP/existing"
+          if test -s "$RUNNER_TEMP/existing"; then
+            echo "Tag v0.1.0 already exists. It will not be replaced."
+            exit 1
+          fi
+          gh release create v0.1.0 --target "$GITHUB_SHA" --title "Transport Analyzer v0.1.0" --notes-file docs/release-v0.1.0.md

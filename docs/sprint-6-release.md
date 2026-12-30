@@ -1,4 +1,4 @@
-# Static release candidate
+# Static release
 
 Start at the repository root with the Sprint 6.11 environment and the same
 temporal, dense and OSM paths. Use a fresh site build. Earlier copies of
@@ -51,6 +51,7 @@ Run **Actions → Deploy Transport Analyzer → Run workflow** on main. Check th
 deployment URL and repeat acceptance checks on the hosted site. A push alone
 does not deploy this workflow.
 
-Before tagging v0.1.0, update the RC labels in web/app/index.html, record the
-release in CHANGELOG.md, rebuild and redeploy. Tag the exact verified commit
-and publish the release notes only after the hosted checks pass.
+For v0.1.0, leave the release checkbox off for the first deployment.
+Check the hosted version, then run the same workflow on the same main commit
+with the release checkbox enabled. That job deploys again before creating the
+tag and public release. The job refuses to replace an existing tag.

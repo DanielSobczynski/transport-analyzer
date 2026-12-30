@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased · 0.1.0-rc.1
+## 0.1.0
 
 - Explore scheduled accessibility from three pilot origins across four service dates.
 - Compare walking, transit and combined travel on a 125 m grid.
@@ -9,4 +9,6 @@
   offset origin labels and a collapsible legend.
 - Prepare compressed static assets locally and verify them before manual Pages deployment.
 
-The public 0.1.0 release is pending validation on the original Kraków inputs.
+The pilot covers three origins and four specific dates. The browser uses
+precomputed travel times. Real-time disruptions and arbitrary origins are
+outside the scope of this version.
