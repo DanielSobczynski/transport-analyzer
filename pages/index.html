@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Transport Analyzer · Kraków</title>
+  <link rel="stylesheet" href="vendor/maplibre-gl.css" /><link
+    rel="stylesheet"
+    href="app.css"
+  />
+  <header>
+    <svg width="37" height="37" viewBox="0 0 40 40" aria-hidden="true">
+      <rect width="40" height="40" rx="12" fill="#08796c" />
+      <path
+        d="M10 29V17Q10 10 17 10H30M10 23H24Q30 23 30 30"
+        fill="none"
+        stroke="white"
+        stroke-width="3"
+      />
+      <g fill="#f3c45d">
+        <circle cx="10" cy="29" r="4" />
+        <circle cx="30" cy="10" r="4" />
+        <circle cx="30" cy="30" r="4" />
+      </g>
+    </svg>
+    <strong>Transport Analyzer</strong
+    ><span class="region">Kraków · Poland · v0.1.0-rc.1</span
+    ><button id="about">Method</button><button id="save">↓ CSV</button>
+  </header>
+  <main>
+    <aside>
+      <nav aria-label="Workspace">
+        <button data-page="explore" aria-pressed="true">Explore</button
+        ><button data-page="compare">Compare</button
+        ><button data-page="analytics">Analytics</button>
+      </nav>
+      <div id="summary" hidden></div>
+      <div id="explore">
+        <div class="line">
+          <small>01 &nbsp; Journey</small
+          ><span id="status" role="status">Loading…</span>
+        </div>
+        <label>Origin<select id="origin"></select></label>
+        <div class="pair">
+          <label>Service day<select id="day"></select></label
+          ><label>Departure<select id="start"></select></label>
+        </div>
+        <div class="line">
+          <strong>Travel budget</strong><span id="until"></span>
+        </div>
+        <div id="budget" role="group" aria-label="Travel budget"></div>
+        <label
+          >Travel mode<select id="mode">
+            <option value="combined">Walk + public transport</option>
+            <option value="walk_only">Walking only</option>
+            <option value="via_transit">Public transport required</option>
+          </select></label
+        >
+      </div>
+      <div class="line block">
+        <small>Within reach</small
+        ><select id="area" aria-label="Destination area">
+          <option value="">Study area</option>
+          <option value="city_">Kraków</option>
+        </select>
+      </div>
+      <div id="kpi">
+        <div>
+          Residents<b id="res">—</b><output id="cres"></output
+          ><span id="dres"></span>
+        </div>
+        <div>
+          POIs<b id="poi">—</b><output id="cpoi"></output
+          ><span id="dpoi"></span>
+        </div>
+      </div>
+      <label>Compare with<select id="reference"></select></label>
+      <p id="note"></p>
+
+      <div id="controls">
+        <div class="line">
+          <label
+            >Basemap<select id="base">
+              <option value="local">Local streets</option>
+              <option value="plain">Minimal</option>
+            </select></label
+          >
+          <label
+            >Grid opacity · <output id="pct">88%</output
+            ><input type="range" min="0" max="100" value="88" id="opacity"
+          /></label>
+        </div>
+        <p id="sourceNote"></p>
+      </div>
+      <div id="compare" hidden>
+        <div class="line block"><small>Reach by budget</small></div>
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Selected</th>
+              <th>Reference</th>
+              <th>Change</th>
+            </tr>
+          </thead>
+          <tbody id="comparison"></tbody>
+        </table>
+        <p>
+          Residents within reach, by cumulative travel time. The change map
+          shows lost, shared and gained cells.
+        </p>
+        <button id="swap">Swap days</button>
+      </div>
+      <div id="analytics" hidden>
+        <div id="profile">
+          <div class="line block">
+            <small>Departure profile</small
+            ><select id="measure" aria-label="Chart measure">
+              <option value="residents">Residents</option>
+              <option value="poi">POIs</option>
+            </select>
+          </div>
+          <div id="chartLabel"></div>
+
+          <div class="line">
+            <label
+              ><input id="smooth" type="checkbox" /> 15-minute average</label
+            ><button id="expand">Expand ↗</button>
+          </div>
+          <p id="mapTime"></p>
+          <div id="plot">
+            <svg
+              id="chart"
+              viewBox="0 0 350 136"
+              role="img"
+              aria-label="Combined accessibility by departure time"
+            ></svg>
+            <div id="tip" hidden></div>
+          </div>
+          <input
+            type="range"
+            min="0"
+            max="192"
+            step="1"
+            value="18"
+            id="cursor"
+            aria-label="Profile departure time"
+          />
+          <div id="readout"></div>
+          <div id="stats"></div>
+          <p>
+            Combined trips every 5 min. The map uses the five departures marked
+            with dots.
+          </p>
+        </div>
+      </div>
+    </aside>
+    <section>
+      <div id="map"></div>
+      <div class="switches">
+        <select id="view" aria-label="Map style">
+          <option value="time">Travel time</option>
+          <option value="gain">Time saved</option>
+          <option value="change">Change vs reference</option></select
+        ><label><input id="show" type="checkbox" /> POIs</label
+        ><button id="fit" title="Reset map view" aria-label="Reset map view">
+          ⛶
+        </button>
+      </div>
+      <details id="legend" open>
+        <summary id="legendTitle">Legend</summary>
+        <div id="bands"></div>
+      </details>
+      <div id="error" role="alert" hidden></div>
+    </section>
+  </main>
+  <dialog id="wide" aria-label="Expanded profile"></dialog>
+  <dialog id="method">
+    <form method="dialog"><button>Close</button></form>
+    <h2>Reading the map · v0.1.0-rc.1</h2>
+    <p>
+      Scheduled one-way trips from a populated 125 m cell near the named stop.
+      Times include walking, waiting, rides and transfers. Each polygon
+      represents its demand point. Gaps can indicate missing population samples.
+    </p>
+    <p>
+      The comparison uses the same origin, departure, mode and budget. Change
+      shows cells entering or leaving the budget. Time saved uses the combined
+      result against direct walking. An unknown walk beyond the one-hour search
+      has no exact saving.
+    </p>
+    <p>
+      Profiles always show combined travel. Each day is one timetable date.
+      These are scheduled opportunities, without live delays or POI opening
+      hours. POIs include transport stops. The optional OSM context contains
+      selected roads, waterways, place names and assembled polygons. Water lines
+      are symbolic where bank polygons are missing. Streets in the local layer
+      come from the walking graph. The three-sample average uses the adjacent
+      departures and leaves endpoints unchanged. Statistics use raw values and
+      sample standard deviation.
+    </p>
+    <p id="provenance"></p>
+    <a href="vendor/maplibre-license.txt">MapLibre GL JS license</a>
+  </dialog>
+  <script src="vendor/maplibre-gl.js"></script>
+  <script type="module" src="app.mjs"></script>
+</html>

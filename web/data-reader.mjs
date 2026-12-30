@@ -42,7 +42,13 @@ export function verify(catalog, layers, scenario, times) {
 export async function fetchAsset(asset) {
   const response = await fetch('./data/'+asset.file);
   if (!response.ok) throw Error('Missing '+asset.file);
-  const bytes = await response.arrayBuffer();
+  let bytes = await response.arrayBuffer();
+  if (asset.encoding === 'gzip') {
+    if (bytes.byteLength !== asset.packed_bytes) throw Error('Compressed size mismatch');
+    if (!globalThis.DecompressionStream) throw Error('Use a browser with gzip stream support');
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+    bytes = await new Response(stream).arrayBuffer();
+  }
   if (bytes.byteLength !== asset.bytes) throw Error('File size mismatch');
   if (globalThis.crypto?.subtle) {
     const digest = new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));

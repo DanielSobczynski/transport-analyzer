@@ -1,3 +1,4 @@
+import {gunzipSync} from 'node:zlib';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
@@ -5,7 +6,9 @@ import {decode,verify} from './data-reader.mjs';
 const dir=process.argv[2] || 'web/data';
 const c=JSON.parse(readFileSync(join(dir,'manifest.json'),'utf8'));
 function asset(a){
-  const b=readFileSync(join(dir,a.file));
+  const raw=readFileSync(join(dir,a.file));
+  if (a.encoding==='gzip' && raw.length!==a.packed_bytes) throw Error('Compressed size mismatch');
+  const b=a.encoding==='gzip'?gunzipSync(raw):raw;
   if(b.length!==a.bytes || createHash('sha256').update(b).digest('hex')!==a.sha256)
     throw Error('Invalid asset '+a.file);
   return b;
