@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       publish_release:
-        description: "Create the public v0.1.0 release after deploying this commit"
+        description: "Create the public v0.2.0 release after deploying this commit"
         type: boolean
         default: false
 permissions:
@@ -33,7 +33,13 @@ jobs:
           cmp web/data-reader.mjs pages/data-reader.mjs
           node -e "if (require('./pages/data/manifest.json').scenarios.length !== 60) throw Error('Expected 60 maps')"
           node --check pages/app.mjs
-          node web/verify.mjs pages/data
+          cmp web/app/equity.mjs pages/equity.mjs
+          cmp web/app/equity.css pages/equity.css
+          node --check pages/equity.mjs
+          node tests/equity-perimeter.mjs
+          node tests/equity-places.mjs
+          node tests/equity-release.mjs
+          node web/verify.mjs pages/data --equity
       - uses: actions/upload-pages-artifact@v3
         with:
           path: pages
@@ -50,17 +56,17 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Publish the deployed commit as v0.1.0
+      - name: Publish the deployed commit as v0.2.0
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          grep -Fxq 'version = "0.1.0"' pyproject.toml
-          grep -Fq 'v0.1.0<' pages/index.html
-          if grep -Fq 'v0.1.0-' pages/index.html; then exit 1; fi
-          git ls-remote --tags --refs origin refs/tags/v0.1.0 > "$RUNNER_TEMP/existing"
+          grep -Fxq 'version = "0.2.0"' pyproject.toml
+          grep -Fq 'v0.2.0<' pages/index.html
+          if grep -Fq 'v0.2.0-' pages/index.html; then exit 1; fi
+          git ls-remote --tags --refs origin refs/tags/v0.2.0 > "$RUNNER_TEMP/existing"
           if test -s "$RUNNER_TEMP/existing"; then
-            echo "Tag v0.1.0 already exists. It will not be replaced."
+            echo "Tag v0.2.0 already exists. It will not be replaced."
             exit 1
           fi
-          gh release create v0.1.0 --target "$GITHUB_SHA" --title "Transport Analyzer v0.1.0" --notes-file docs/release-v0.1.0.md
+          gh release create v0.2.0 --target "$GITHUB_SHA" --title "Transport Analyzer v0.2.0" --notes-file docs/release-v0.2.0.md

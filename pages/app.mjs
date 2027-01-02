@@ -535,7 +535,7 @@ async function init() {
         $("view").value = "time";
       $("cursor").value = index($("start").value);
       document.querySelector("aside").scrollTop = 0;
-      if (priorView === $("view").value && current) return chart();
+      if (priorView === $("view").value && current) return display();
       update();
     };
   const shades = [];
@@ -691,7 +691,9 @@ async function init() {
       if (token === version) fail(e);
     }
   }
+  let equity;
   map.on("click", (e) => {
+    if (equity?.active()) return;
     if (!current) return;
     const mode = $("mode").value;
     const f = map
@@ -776,5 +778,10 @@ async function init() {
   };
   sync();
   await update();
+  if (c.equity) {
+    const { install } = await import("./equity.mjs");
+    equity = install({ map, context: layers.context, catalog: c, cells: layers.cells.features, fetchAsset,
+      reset: () => popup?.remove(), fail });
+  }
 }
 init().catch(fail);

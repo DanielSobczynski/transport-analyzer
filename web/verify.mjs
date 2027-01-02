@@ -20,3 +20,8 @@ for(const scenario of c.scenarios){
   verify(c,layers,scenario,decode(c,buffer));
   console.log(scenario.id,'12/12 coverage checks passed');
 }
+if (c.equity || process.argv.includes("--equity")) {
+  if (!c.equity) throw Error("Missing Equity asset");
+  const {checkEquity}=await import("./verify-equity.mjs");
+  checkEquity(JSON.parse(asset(c.equity).toString()),c,layers.cells.features);
+}

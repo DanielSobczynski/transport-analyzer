@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+- Add first-boarding maps for 5, 10 and 15 minutes, city comparisons and weighted Gini.
+- Rank contiguous areas, inspect nearby OSM places and export cluster data as CSV.
+- Validate the Equity payload and all pilot travel-time maps before deployment.
+
 ## 0.1.0
 
 - Explore scheduled accessibility from three pilot origins across four service dates.

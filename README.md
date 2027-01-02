@@ -13,6 +13,16 @@ compare service dates and inspect the results on a 125 m population grid.
 
 *Public pilot, RC1. Tyniec, 25 December 2026, 07:30 local time. Each coloured cell represents a populated grid location within the selected budget.*
 
+## Who can board within 15 minutes?
+
+Open **Equity** to inspect all 33,657 populated cells across 20 scheduled
+starts. On average, 93.78% of residents in Kraków could board within
+15 minutes, compared with 29.50% in the rest of the study area.
+The budget combines walking and waiting for any eligible departure.
+The indicators describe a fixed timetable sample and depend on feed coverage.
+
+[Equity methods, validation and release instructions](docs/sprint-7.9.md)
+
 ## What changes in five minutes?
 
 For a 60-minute journey from Tyniec on 25 December, the 07:25 departure

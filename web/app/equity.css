@@ -1,0 +1,168 @@
+.eqMode .pin,
+.eqMode .switches {
+  display: none !important;
+}
+nav button {
+  padding-inline: 4px;
+  min-width: 0;
+}
+#equity h2 {
+  margin: 4px 0 14px;
+  letter-spacing: -0.6px;
+}
+#eqTimes,
+#eqStats,
+#eqList button {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(3, 1fr);
+}
+#eqTimes [aria-pressed="true"],
+#eqStats {
+  background: #113749;
+  color: white;
+}
+#eqStats {
+  padding: 14px;
+  border-radius: 12px;
+  gap: 10px 14px;
+  grid-template-columns: 1fr auto auto;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#eqStats span {
+  color: #b6dfdc;
+  font-size: 12px;
+}
+#eqStats :nth-child(3n + 1) {
+  text-align: left;
+}
+#eqKind {
+  width: 100%;
+  margin-top: 10px;
+}
+#eqList {
+  max-height: 42vh;
+  overflow: auto;
+}
+#eqList button {
+  width: 100%;
+  grid-template-columns: 1fr auto;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid #dfe9e8;
+  padding: 11px 6px;
+  border-radius: 0;
+}
+#eqList span {
+  color: #476173;
+  font-size: 12px;
+}
+#eqList span:last-child {
+  grid-column: 1/-1;
+}
+#eqList button[aria-pressed="true"],
+#eqList button:hover {
+  background: #dff4ef;
+}
+@media (max-width: 480px) {
+  nav button {
+    font-size: 12px;
+    padding-inline: 1px;
+  }
+  .eqMode #legend {
+    font-size: 11px;
+    max-height: 65%;
+    overflow: auto;
+  }
+}
+
+#eqStats b,
+#eqList b {
+  color: inherit;
+  font-size: 15px;
+  line-height: 1.4;
+  letter-spacing: normal;
+  font-weight: 680;
+}
+#eqStats b {
+  white-space: nowrap;
+}
+#eqStats b:nth-child(3n + 1) {
+  font-size: 14px;
+  font-weight: 600;
+}
+#eqList button {
+  color: #113347;
+  padding: 10px 9px;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+#eqList button[aria-pressed="true"] {
+  box-shadow: inset 4px 0 #08796c;
+  color: #064e47;
+}
+#eqList span {
+  color: #375564;
+}
+#eqList button:focus-visible {
+  outline-offset: -3px;
+}
+@media (max-width: 365px) {
+  #eqStats {
+    padding: 10px;
+    gap: 8px;
+  }
+  #eqStats b,
+  #eqList b {
+    font-size: 13px;
+  }
+  #eqList button {
+    padding-inline: 6px;
+  }
+  #eqList span {
+    font-size: 11px;
+  }
+}
+#eqTools {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 12px;
+  border-top: 1px solid #dfe9e8;
+  padding-top: 12px;
+}
+#eqTools label {
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #375564;
+}
+#eqTools select,
+#eqTools input {
+  width: 100%;
+  display: block;
+  height: 34px;
+  margin: 4px 0 0;
+  font-size: 12px;
+  padding: 0 6px;
+}
+#eqTools input {
+  accent-color: #08796c;
+  padding: 0;
+}
+#eqTools output {
+  float: right;
+  color: #08796c;
+}
+#eqCount {
+  margin: 6px 0 14px;
+  font-size: 12px;
+}
+#eqList .eqPlace {
+  grid-column: 1/-1;
+  color: #087064;
+  font-size: 13px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
